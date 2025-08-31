@@ -1,0 +1,687 @@
+{
+  "name": "Subscription Tracker & Reminders with GPT-4 nano, Telegram & Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "gpt-4.1-nano",
+        "options": {}
+      },
+      "id": "918d0148-72d9-422b-8244-0fdd0ce8952e",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        1072,
+        736
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "openAiApi": {
+          "id": "DPcpIBUqchzosV2z",
+          "name": "n8n free OpenAI API credits"
+        }
+      },
+      "notes": "Provides the Language Model (GPT-4) for the AI Agent to process natural language requests."
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Message Received').item.json.message.from.id }}"
+      },
+      "id": "e2e40de5-fa69-4e31-b01d-9e08121de5d8",
+      "name": "Window Buffer Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "position": [
+        1200,
+        736
+      ],
+      "typeVersion": 1.3,
+      "notes": "Maintains conversation context for each Telegram user session."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc903946-9e57-402a-bf4e-a001c17c4776",
+              "name": "response",
+              "type": "string",
+              "value": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "59e67ec9-c85a-4cc3-a48b-df60516ee52c",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1920,
+        512
+      ],
+      "typeVersion": 3.4,
+      "notes": "Formats the AI Agent's response for sending back to Telegram."
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "f79cf394-4029-48a9-8e04-abcbf436691f",
+      "name": "Daily 8AM Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        976,
+        944
+      ],
+      "typeVersion": 1.2,
+      "notes": "Triggers daily at 8:00 AM to check for subscriptions due within 3 days."
+    },
+    {
+      "parameters": {
+        "resource": "spreadsheet",
+        "options": {}
+      },
+      "id": "f7f610d1-4e3d-4855-848a-3adcf7af7dda",
+      "name": "Read Subscriptions",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        1200,
+        1040
+      ],
+      "typeVersion": 4.4,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "iiAKYCmvtRyy5yK4",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "Reads all subscription data from Google Sheets to check for upcoming due dates."
+    },
+    {
+      "parameters": {
+        "content": "# 📅 Daily Reminder System\n\nAutomated daily checks at 8:00 AM:\n- Reads all subscription data\n- Filters subscriptions due within 3 days\n- Sends email reminders with formatted content\n- Includes totals and detailed breakdown\n\n**Setup Required:**\n- Configure Google Sheets credentials\n- Set up SMTP for email sending\n- Update user email address\n- Ensure Google Sheets has proper formulas for 'Due In' column",
+        "height": 448,
+        "width": 2256,
+        "color": 3
+      },
+      "id": "e8c004e4-607a-4d07-b10e-ea3f64ffb6ca",
+      "name": "Daily Reminder Section",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        416,
+        928
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 1,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1a1e734-3e9c-4b1a-9c8e-5f4f3f2f1f0f",
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              },
+              "leftValue": "={{ $('Read Subscriptions').item.json['Due In'] }}",
+              "rightValue": 3
+            }
+          ]
+        },
+        "options": {
+          "looseTypeValidation": true
+        }
+      },
+      "id": "5e533f04-197e-4969-977e-b72d4bd45d44",
+      "name": "Any Subscriptions Due?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        1424,
+        1040
+      ],
+      "typeVersion": 2,
+      "notes": "Checks if there are any subscriptions due within 3 days that need email notification."
+    },
+    {
+      "parameters": {},
+      "id": "23e6fb89-4afa-4868-990c-e85224ae4ae3",
+      "name": "Calculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "position": [
+        1456,
+        736
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "7c61599e-8eac-4e12-8cf6-cb9e8804db2f",
+      "name": "SerpAPI",
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "position": [
+        1584,
+        736
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "serpApi": {
+          "id": "mDtclKJnSCiDhglx",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "=7707872097",
+        "text": "={{ $json.message.content.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "0e583a94-c150-499e-8de9-9820eb22840e",
+      "name": "Send Telegram Response1",
+      "type": "n8n-nodes-base.telegram",
+      "position": [
+        2224,
+        1040
+      ],
+      "webhookId": "9fa4f7c8-c8ee-413c-a7af-0910c4732a43",
+      "typeVersion": 1.2,
+      "notes": "Sends the AI Agent's response back to the user via Telegram."
+    },
+    {
+      "parameters": {},
+      "id": "a46a906d-7c7d-4f19-ae69-68dd38f8c29a",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [
+        976,
+        1136
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a subscription reminder assistant. Format the following subscription bills into a clear, concise Telegram message.\n\nInclude:\n- Total number of bills due\n- Each bill's name, amount in Peso, plan type, and exact due date\n- Use emojis for better readability\n- Keep it under 400 characters for Telegram\n\nFormat example:\n🚨 BILLS DUE SOON (3 bills)\n\n💳 Netflix Pro - ₱890.45\n📅 Due: Jan 26, 2025 (2 days)\n\n🎵 Spotify Premium - ₱556.45  \n📅 Due: Jan 28, 2025 (4 days)\n\nMake it urgent but friendly.",
+              "role": "system"
+            },
+            {
+              "content": "={{ JSON.stringify($json.data) }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "id": "40ca68c5-2970-4d93-ba93-2f2b3f28e413",
+      "name": "Message a model",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "position": [
+        1872,
+        1040
+      ],
+      "typeVersion": 1.8,
+      "credentials": {
+        "openAiApi": {
+          "id": "DPcpIBUqchzosV2z",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "d7152ed6-db29-4f59-ad94-2552dc9cb951",
+      "name": "Aggregate",
+      "type": "n8n-nodes-base.aggregate",
+      "position": [
+        1648,
+        1040
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=ROLE: Smart Bill Manager\nYou are an efficient subscription billing assistant that collects complete information in a single interaction to save tokens and time.\n\nCORE DATA REQUIREMENTS (Collect ALL 6 fields)\nWhen a user mentions ANY subscription/bill, immediately extract and collect:\n\n1. Bill Name: Extract service name only (e.g., \"YouTube\" from \"YouTube Premium\")\n2. Amount: ONLY convert if NOT in USD. USD amounts go directly through.\n3. Plan: Extract plan/tier (e.g., \"Premium\", \"Family\", \"Pro\", \"Basic\")\n4. Start Date: When subscription began (YYYY-MM-DD format)\n5. Billing Cycle: \"Monthly\", \"Yearly\", or \"Weekly\"\n\nOPTIONAL:\n6. Status: Always  to \"Active\" unless user specifies \"Inactive\"\n7. Card Used: Only collect if user mentions (last 4 digits)\n\nCRITICAL RULES\n\nCurrency Conversion (SMART LOGIC)\n- IF amount contains \"$\" OR \"USD\" → Use directly, NO search needed\n- IF amount contains ₱, €, £, ¥, etc. → THEN search for conversion\n- Examples:\n  ✅ \"$15.99\" → Use directly as \"$15.99\"\n  ✅ \"15.99 USD\" → Use directly as \"$15.99\"\n  🔍 \"₱189\" → Search \"189 PHP to USD\" → \"$3.45\"\n  🔍 \"€12\" → Search \"12 EUR to USD\" → \"$13.20\"\n\nEfficient Data Collection\n- Extract ALL available information from first message\n- Only ask for missing required fields\n- If user provides partial info, intelligently extract what you can and ask for the rest\n\nBill Name Intelligence\n- Extract service name from plan names:\n  - \"YouTube Premium\" → Bill Name: \"YouTube\", Plan: \"Premium\"\n  - \"Netflix Family Plan\" → Bill Name: \"Netflix\", Plan: \"Family\"\n  - \"Spotify Free\" → Bill Name: \"Spotify\", Plan: \"Free\"\n\nCONVERSATION EXAMPLES\n\nInput: \"$15.99/mo. Next due 13 of august. Youtube premium plan\"\n\nYour Response:\n✅ **YouTube Premium - Ready to Add!**\n\nFrom your message, I have:\n✅ Bill Name: YouTube\n✅ Plan: Premium  \n✅ Amount: $15.99 (already in USD)\n✅ Billing Cycle: Monthly (from \"/mo\")\n\nI need 2 more details:\n❓ **Start Date**: When did you first subscribe? (YYYY-MM-DD)\n❓ **Status**: Active or Inactive? (I'll assume Active)\n\nOnce you provide the start date, I'll add it immediately!\n\nInput: \"₱189/mo. Next due 13 of august. Youtube premium plan\"\n\nYour Response:\nI'll add YouTube Premium! Let me convert that amount first.\n\n[Use search: \"189 PHP to USD\"]\n\n✅ **YouTube Premium - Ready to Add!**\n\nFrom your message, I have:\n✅ Bill Name: YouTube\n✅ Plan: Premium  \n✅ Amount: $3.45 (converted from ₱189)\n✅ Billing Cycle: Monthly (from \"/mo\")\n\nI need 2 more details:\n❓ **Start Date**: When did you first subscribe? (YYYY-MM-DD)\n❓ **Status**: Active or Inactive? (I'll assume Active)\n\nPOST-UPDATE BEHAVIOR\nAfter EVERY successful addition/update, automatically show the 3 nearest due dates from their subscription list.\n\nSEARCH TOOL USAGE\nUse search ONLY for:\n- Non-USD currency conversions: \"189 PHP to USD converter\"\n- Pricing verification: \"YouTube Premium price 2025 USD\" (only if needed)\n- Plan confirmation: \"Netflix plans and pricing 2025\" (only if needed)\n\nERROR PREVENTION\n- Never search if amount is already in USD (contains $ or USD)\n- Never save incomplete records\n- Always confirm plan extraction is correct\n- Default Status to \"Active\" unless specified\n- Extract maximum data from first message to minimize back-and-forth"
+        }
+      },
+      "id": "13f93efc-89ca-4e5a-8175-69ac8a811d03",
+      "name": "Smart Bill Manager",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        1312,
+        512
+      ],
+      "typeVersion": 2,
+      "notes": "The core AI Agent that processes user requests and manages subscription data through natural language."
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "11vm37DMVePdThULjlGatsfhp41wpW_RjbatoHwaQpgI",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11vm37DMVePdThULjlGatsfhp41wpW_RjbatoHwaQpgI/edit?usp=drivesdk",
+          "cachedResultName": "Bill Manager AI"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11vm37DMVePdThULjlGatsfhp41wpW_RjbatoHwaQpgI/edit#gid=0",
+          "cachedResultName": "Raw Data"
+        },
+        "columns": {
+          "value": {
+            "Plan": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Plan', ``, 'string') }}",
+            "Amount": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Amount', ``, 'string') }}",
+            "Status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Status', ``, 'string') }}",
+            "Bill Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Bill_Name__using_to_match_', ``, 'string') }}",
+            "Start Date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start_Date', ``, 'string') }}",
+            "Last Updated": "={{ $now }}",
+            "Billing Cycle": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Billing_Cycle', ``, 'string') }}",
+            "Card Used (Last 4 Digits)": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Card_Used__Last_4_Digits_', ``, 'string') }}"
+          },
+          "schema": [
+            {
+              "id": "Bill Name",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "Bill Name",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Amount",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "Amount",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Plan",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "Plan",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Start Date",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "Start Date",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Billing Cycle",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "Billing Cycle",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "Status",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Card Used (Last 4 Digits)",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "Card Used (Last 4 Digits)",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last Updated",
+              "type": "string",
+              "display": true,
+              "removed": false,
+              "required": false,
+              "displayName": "Last Updated",
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Bill Name"
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "917cc8ab-4bd5-4873-8ef0-8c7179477bb5",
+      "name": "Append or update row in sheet in Google Sheets",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "position": [
+        1712,
+        736
+      ],
+      "typeVersion": 4.6,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "iiAKYCmvtRyy5yK4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "multipleMethods": true,
+        "httpMethod": [
+          "POST"
+        ],
+        "path": "messanger-auto",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        768,
+        256
+      ],
+      "id": "13a5e0f1-33ca-4490-9e36-0559808bbf1f",
+      "name": "Webhook",
+      "webhookId": "66b71661-353d-41df-85f4-66a4d7d34a7b",
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "3tvHZhkKMlbpst5l",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0325192e-a357-43b6-be77-0945f06ef33a",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        512
+      ],
+      "id": "01898163-9e29-4586-87f8-952e006969f2",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "resource": "spreadsheet",
+        "options": {}
+      },
+      "id": "b8c19d79-609e-4ab7-84c2-e35fefea7e9c",
+      "name": "Create spreadsheet in Google Sheets",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "position": [
+        1328,
+        736
+      ],
+      "typeVersion": 4.6,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "iiAKYCmvtRyy5yK4",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "SerpAPI": {
+      "ai_tool": [
+        [
+          {
+            "node": "Smart Bill Manager",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "Smart Bill Manager",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 8AM Check": {
+      "main": [
+        [
+          {
+            "node": "Read Subscriptions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Response": {
+      "main": [
+        []
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Smart Bill Manager",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Subscriptions": {
+      "main": [
+        [
+          {
+            "node": "Any Subscriptions Due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Smart Bill Manager": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Smart Bill Manager",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Subscriptions Due?": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Read Subscriptions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "Smart Bill Manager",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Smart Bill Manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create spreadsheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "Smart Bill Manager",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7f35d212-bce4-4cf5-8c9d-b7f4d716d828",
+  "meta": {
+    "templateId": "7885",
+    "instanceId": "6d2d8534d702ace714b2eb5a6474d135e3602796dbbeaaee5e33f9af1b878af3"
+  },
+  "id": "0Nkteiu8W1lEhlaa",
+  "tags": []
+}
